@@ -81,7 +81,7 @@ revoke all on function public.set_match_player_limit(uuid,integer,text),public.c
 grant execute on function public.set_match_player_limit(uuid,integer,text),public.create_match_with_limit(text,text,date,time,text,integer,text) to authenticated;
 -- Kick-off cancellation counts the active roster only.
 create or replace function public.cancel_underfilled_matches()
-returns integer language plpgsql security definer set search_path='' as $
+returns integer language plpgsql security definer set search_path='' as $$
 declare m record; player_count integer; cancelled_count integer:=0;
 begin
  for m in select id from public.matches where kickoff_check_pending and not cancelled and starts_at<=now() order by starts_at,id for update skip locked loop
@@ -90,5 +90,5 @@ begin
   if player_count<10 then cancelled_count:=cancelled_count+1;end if;
  end loop;
  return cancelled_count;
-end $;
+end $$;
 commit;
