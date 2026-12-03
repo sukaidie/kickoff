@@ -39,7 +39,7 @@ test('Cosmo payment tracking is available before, during and after a game',()=>{
 
 test('attendance ranking counts completed rosters once per name per match, filters Merkur and excludes tests',()=>{
  const now=Date.parse('2026-10-31T12:00:00Z');const past={starts_at:'2026-10-29T17:00:00Z',venue:'Cosmo'};
- const matches=[{...past,id:'a'},{...past,id:'b',venue:'Merkur Spiel-Arena'},{...past,id:'c',cancelled:true},{...past,id:'d',title:'TEST · Cosmo payment status'},{...past,id:'e',starts_at:'2026-10-31T13:00:00Z'},{...past,id:'f',starts_at:'2026-10-31T10:15:00Z'}];
+ const matches=[{...past,id:'a'},{...past,id:'b',venue:'Merkur Spiel-Arena'},{...past,id:'c',cancelled:true},{...past,id:'d',title:'TEST · Cosmo payment status'},{...past,id:'e',starts_at:'2026-10-31T13:00:00Z'},{...past,id:'f',starts_at:'2026-10-31T10:45:00Z'}];
  const players=[{match_id:'a',name:' Alice '},{match_id:'a',name:'ALICE'},{match_id:'a',name:'Bob',paid:false},{match_id:'b',name:'alice',confirmed:true},{match_id:'b',name:'Bob',confirmed:false},{match_id:'b',name:'Charlie',confirmed:true},{match_id:'c',name:'Nobody'},{match_id:'d',name:'Test host'},{match_id:'e',name:'Future'}];
  for(let i=0;i<15;i++)players.push({match_id:'f',name:'In progress '+i});
  const result=attendanceRanking(matches,players,now);assert.deepEqual(result,[{name:'Alice',count:2,rank:1},{name:'Bob',count:1,rank:2},{name:'Charlie',count:1,rank:2}]);assert.deepEqual(attendanceRanking([],[],now),[]);
@@ -68,3 +68,5 @@ test('manual durations respect weekday closing hours and Saturday overnight rate
  assert.throws(()=>validateCosmoDuration('2026-11-22','21:00',90),/opening hours/);
  assert.doesNotThrow(()=>validateCosmoDuration('2026-11-23','21:00',90));assert.equal(quote('Cosmo','2026-11-23','21:00',15,90),null);
 });
+
+test('waiting list does not count toward attendance',()=>{const m={id:'w',venue:'Cosmo',starts_at:'2026-10-01T10:00:00Z'};assert.deepEqual(attendanceRanking([m],[{match_id:'w',name:'Active'},{match_id:'w',name:'Waiting',waitlisted:true}],Date.parse('2026-10-02T10:00:00Z')),[{name:'Active',count:1,rank:1}]);});
