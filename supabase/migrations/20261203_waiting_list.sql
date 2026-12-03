@@ -4,7 +4,7 @@ alter table public.matches add column if not exists player_limit integer check(p
 alter table public.players add column if not exists waitlisted boolean not null default false;
 alter table public.matches alter column player_limit set default 10;
 -- Preserve the actual duration of historical games before changing the default.
-update public.matches m set duration_override_minutes=120 where m.starts_at<=now() and m.duration_override_minutes is null and (select count(*) from public.players p where p.match_id=m.id)>=15;
+update public.matches m set duration_override_minutes=120 where m.starts_at<=now() and m.duration_override_minutes is null and (select count(*) from public.players p where p.match_id=m.id)>=15 and (m.venue<>'Cosmo' or extract(epoch from m.match_time)/60+120 <= (case when extract(dow from m.match_date) in (5,6) then 1500 when extract(dow from m.match_date)=0 then 1320 else 1380 end));
 -- Existing upcoming rosters are not demoted. Hosts can choose a supported limit
 -- once the current number of players fits.
 create or replace function public.assign_waiting_list()
@@ -79,4 +79,16 @@ end $$;
 revoke all on function public.assign_waiting_list(),public.promote_waiting_players(uuid),public.waiting_after_delete(),public.waiting_after_capacity(),public.waiting_payment_guard() from public,anon,authenticated;
 revoke all on function public.set_match_player_limit(uuid,integer,text),public.create_match_with_limit(text,text,date,time,text,integer,text) from public,anon;
 grant execute on function public.set_match_player_limit(uuid,integer,text),public.create_match_with_limit(text,text,date,time,text,integer,text) to authenticated;
+-- Kick-off cancellation counts the active roster only.
+create or replace function public.cancel_underfilled_matches()
+returns integer language plpgsql security definer set search_path='' as $
+declare m record; player_count integer; cancelled_count integer:=0;
+begin
+ for m in select id from public.matches where kickoff_check_pending and not cancelled and starts_at<=now() order by starts_at,id for update skip locked loop
+  select count(*) into player_count from public.players where match_id=m.id and not waitlisted;
+  update public.matches set cancelled=(player_count<10),auto_cancelled_for_players=(player_count<10),kickoff_player_count=player_count,kickoff_checked_at=now(),kickoff_check_pending=false where id=m.id;
+  if player_count<10 then cancelled_count:=cancelled_count+1;end if;
+ end loop;
+ return cancelled_count;
+end $;
 commit;
