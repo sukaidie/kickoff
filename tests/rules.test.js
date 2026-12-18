@@ -70,3 +70,14 @@ test('manual durations respect weekday closing hours and Saturday overnight rate
 });
 
 test('waiting list does not count toward attendance',()=>{const m={id:'w',venue:'Cosmo',starts_at:'2026-10-01T10:00:00Z'};assert.deepEqual(attendanceRanking([m],[{match_id:'w',name:'Active'},{match_id:'w',name:'Waiting',waitlisted:true}],Date.parse('2026-10-02T10:00:00Z')),[{name:'Active',count:1,rank:1}]);});
+
+test('Berlin month boundary, recent form and current streak',()=>{
+ const now=Date.parse('2026-04-10T12:00Z');
+ const games=['2026-03-31T21:00Z','2026-03-31T22:00Z','2026-04-02T10:00Z','2026-04-03T10:00Z','2026-04-04T10:00Z','2026-04-05T10:00Z'].map((starts_at,id)=>({id,starts_at}));
+ const players=[0,1,3,4,5].map(match_id=>({match_id,name:'Alex'}));
+ const [entry]=attendanceRanking(games,players,now,'month');
+ assert.equal(entry.count,4);
+ assert.equal(entry.streak,3);
+ assert.deepEqual(entry.recent,[true,false,true,true,true]);
+ assert.equal(attendanceRanking(games,players,now,'year')[0].count,5);
+});

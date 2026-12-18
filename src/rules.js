@@ -27,7 +27,10 @@ export function paymentTrackingAvailable(match) {
  return match.venue==='Cosmo'&&!match.cancelled;
 }
 
-export function attendanceRanking(matches,players,now=Date.now()) {
+export function attendanceRanking(matches,players,now=Date.now(),period=null) {
+ const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Berlin'});
+ const prefix=date.format(now).slice(0,period==='month'?7:period==='year'?4:0);
+ const games=[];
  const byMatch=new Map();
  for(const player of players){if(player.waitlisted)continue;if(!byMatch.has(player.match_id))byMatch.set(player.match_id,[]);byMatch.get(player.match_id).push(player);}
  const totals=new Map();
@@ -35,12 +38,25 @@ export function attendanceRanking(matches,players,now=Date.now()) {
   const team=byMatch.get(match.id)||[];
   if(match.cancelled||/^TEST\s*·/i.test(match.title||'')||Date.parse(match.starts_at)+duration(team.length,match.duration_override_minutes)*60000>now)continue;
   if(!Number.isFinite(Date.parse(match.starts_at)))continue;
+  if(prefix&&!date.format(Date.parse(match.starts_at)).startsWith(prefix))continue;
   const seen=new Set();
+  games.push({time:Date.parse(match.starts_at),id:match.id,seen});
   for(const player of team){
    if(match.venue==='Merkur Spiel-Arena'&&!player.confirmed)continue;
    const name=String(player.name||'').normalize('NFKC').trim().replace(/\s+/g,' '),key=name.toLocaleLowerCase('en');
    if(!key||seen.has(key))continue;seen.add(key);
    const entry=totals.get(key)||{name,count:0};entry.count++;totals.set(key,entry);
+  }
+ }
+ if(period){
+  games.sort((a,b)=>b.time-a.time||String(b.id).localeCompare(String(a.id)));
+  for(const [key,entry] of totals){
+   entry.recent=games.slice(0,5).reverse().map(game=>game.seen.has(key));
+   entry.streak=0;
+   for(const game of games){
+    if(!game.seen.has(key))break;
+    entry.streak++;
+   }
   }
  }
  const sorted=[...totals.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name,'en'));
