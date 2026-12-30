@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
-for(const role of ['host','visitor'])test(`Cosmo booking display and ${role} controls; Admin can edit other hosts`,async({page})=>{
+for(const venue of ['Cosmo','Cageball Düsseldorf'])for(const role of ['host','visitor'])test(`${venue} booking display and ${role} controls; Admin can edit other hosts`,async({page})=>{
  const host='11111111-1111-4111-8111-111111111111',uid=role==='host'?host:'22222222-2222-4222-8222-222222222222';
  const user={id:uid,aud:'authenticated',role:'authenticated',is_anonymous:true};const jwt=Buffer.from(JSON.stringify({alg:'HS256',typ:'JWT'})).toString('base64url')+'.'+Buffer.from(JSON.stringify({sub:uid,role:'authenticated',exp:4102444800})).toString('base64url')+'.signature';
  await page.addInitScript(({user,jwt})=>localStorage.setItem('sb-pikwbxrctsfgnqipuevz-auth-token',JSON.stringify({access_token:jwt,refresh_token:'test-refresh',expires_at:4102444800,expires_in:86400,token_type:'bearer',user})),{user,jwt});
- const base={owner_id:host,title:'Booking test',venue:'Cosmo',match_date:'2099-01-09',match_time:'18:00:00',starts_at:'2099-01-09T17:00:00Z',cancelled:false};
+ const base={owner_id:host,title:'Booking test',venue,match_date:'2099-01-09',match_time:'18:00:00',starts_at:'2099-01-09T17:00:00Z',cancelled:false};
  const games=[{...base,id:'cosmo',booked:false},{...base,id:'merkur',venue:'Merkur Spiel-Arena'},{...base,id:'past',auto_cancelled_for_players:true,match_date:'2020-01-09',starts_at:'2020-01-09T17:00:00Z',cancelled:true,booked:true}];let calls=0,fail=false;
  await page.route('https://pikwbxrctsfgnqipuevz.supabase.co/**',async route=>{const req=route.request(),path=new URL(req.url()).pathname;let data=null;
  if(path.endsWith('/matches'))data=games;if(path.endsWith('/players'))data=[];if(path.endsWith('/user'))data=user;

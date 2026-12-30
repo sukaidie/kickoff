@@ -220,3 +220,5 @@ For a new waiting-list setup, apply `supabase/migrations/20261203_waiting_list.s
 ## Cageball Düsseldorf
 
 Apply `supabase/migrations/20261218_cageball.sql` before deploying the venue selector. The active roster determines the estimated pitch size and fee. Up to 10 players use small, 11 or more use large. The standard limit of 10 must be raised to admit an eleventh player. The venue recommends 8–10 or 10–12 players. Verify larger groups directly with the venue. Only [listed packages](https://www.cageball-duesseldorf.de/preise) have prices. Weekends and NRW public holidays use the discounted schedule. Changing attendance updates estimates only and never modifies a venue reservation.
+
+Apply `supabase/migrations/20261219_cageball_booking.sql` after the venue migration and existing host and Admin booking migrations. Everyone sees the manual pitch booking status for Cageball. Hosts and Admins can update it independently of registration status. Cosmo pitch numbers and vouchers remain exclusive to Cosmo.

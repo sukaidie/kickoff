@@ -40,6 +40,18 @@ test('Cosmo booking defaults, host permissions, migration repeatability and admi
  await db.exec(await readFile(new URL('../supabase/migrations/20261030_admin.sql',import.meta.url),'utf8'));
  const adminPitch=await readFile(new URL('../supabase/migrations/20261104_admin_cosmo_pitch.sql',import.meta.url),'utf8');await db.exec(adminPitch);await db.exec(adminPitch);
  const adminMigration=await readFile(new URL('../supabase/migrations/20261102_admin_cosmo_booking.sql',import.meta.url),'utf8');await db.exec(adminMigration);await db.exec(adminMigration);
+ for(const file of ['20261218_cageball','20261219_cageball_booking']){
+  await db.exec(await readFile(new URL('../supabase/migrations/'+file+'.sql',import.meta.url),'utf8'));
+ }
+ await as(host);
+ const cage=await create('Cageball Düsseldorf');
+ const booked=async()=> (await db.query('select booked from public.matches where id=$1',[cage])).rows[0].booked;
+ assert.equal(await booked(),false);
+ await db.query('select public.set_match_booked($1,true)',[cage]);
+ assert.equal(await booked(),true);
+ await as(other);
+ await assert.rejects(db.query('select public.set_match_booked($1,false)',[cage]),/Only the organiser/);
+ await db.exec('reset role');
  await db.query("update kickoff_private.admin_config set password_hash=extensions.crypt($1,extensions.gen_salt('bf',4))",['test-only-password']);
  await as(other);const session=(await db.query("select public.admin_login('test-only-password') as r")).rows[0].r;
  await assert.rejects(db.query('select public.admin_set_match_booked($1,$2,true)',['forged',mid]),/session expired/);
@@ -48,7 +60,10 @@ test('Cosmo booking defaults, host permissions, migration repeatability and admi
  await db.query('select public.admin_set_match_pitch($1,$2,6)',[session.token,mid]);assert.equal((await db.query('select pitch_number from public.matches where id=$1',[mid])).rows[0].pitch_number,6);await assert.rejects(db.query('select public.admin_set_match_pitch($1,$2,2)',['forged',mid]),/session expired/);
  await as(host);await assert.rejects(db.query('select public.admin_set_match_booked($1,$2,false)',[session.token,mid]),/session expired/);
  await db.exec('reset role');assert.equal((await db.query("select count(*)::int as n from kickoff_private.admin_audit where action='set_booked'")).rows[0].n,1);
- await as(other);await db.query('select public.admin_logout($1)',[session.token]);await assert.rejects(db.query('select public.admin_set_match_booked($1,$2,false)',[session.token,mid]),/session expired/);
+ await as(other);
+ await db.query('select public.admin_set_match_booked($1,$2,false)',[session.token,cage]);
+ assert.equal(await booked(),false);
+ await db.query('select public.admin_logout($1)',[session.token]);await assert.rejects(db.query('select public.admin_set_match_booked($1,$2,false)',[session.token,mid]),/session expired/);
  await db.exec('reset role;set role anon');await assert.rejects(db.query('select public.set_match_booked($1,true)',[mid]),/permission denied/);
  }finally{await db.close();}
 });
