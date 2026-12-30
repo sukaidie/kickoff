@@ -11,3 +11,17 @@ test('date and time inputs fit the create dialog at narrow mobile and tablet wid
   await page.locator('#create-form').getByLabel('Venue').selectOption('Merkur Spiel-Arena');await page.locator('#create-form').getByLabel('Kick-off time').fill('23:30');await expect(page.locator('#create-form').getByLabel('Kick-off time')).toHaveValue('23:30');
  }
 });
+
+test('Cageball creation shows the address and both tariffs',async({page})=>{
+ await page.route('https://*.supabase.co/**',r=>r.abort());
+ await page.goto('/');
+ await page.locator('#new-top').click();
+ const form=page.locator('#create-form');
+ await form.getByLabel('Venue').selectOption('Cageball Düsseldorf');
+ await expect(form.locator('[data-time-note]')).toContainText('Ulenbergstraße 5');
+ await form.locator('[name=date]').fill('2099-01-05');
+ await expect(form.locator('#estimate')).toContainText('Small €115.00 · Large €130.00');
+ await form.locator('[name=date]').fill('2099-01-01');
+ await expect(form.locator('#estimate')).toContainText('Small €110.00 · Large €125.00');
+ expect(await form.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+});

@@ -4,7 +4,21 @@ function easter(y) { const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),
 export function holiday(date) {const y=+date.slice(0,4); if(['01-01','05-01','10-03','11-01','12-25','12-26'].includes(date.slice(5))) return true; return [-2,1,39,50,60].some(offset=>{const d=easter(y); d.setUTCDate(d.getUTCDate()+offset);return d.toISOString().slice(0,10)===date;});}
 export function cosmoHours(date) {const day=new Date(date+'T12:00:00Z').getUTCDay();return {open:[0,6].includes(day)?540:600,close:[5,6].includes(day)?1500:day===0?1320:1380};}
 export function validateCosmoTime(date,time) {const {open,close}=cosmoHours(date),start=Number(time.slice(0,2))*60+Number(time.slice(3,5));if(start<open||start+120>close)throw new Error('Choose a Cosmo kick-off within the opening hours for this date, allowing 120 minutes before closing.');}
-export function quote(venue,date,time,count,override=null) {if(venue==='Merkur Spiel-Arena')return 0;if(venue!=='Cosmo')return null;const weekend=[0,6].includes(new Date(date+'T12:00:00Z').getUTCDay())||holiday(date);const start=Number(time.slice(0,2))*60+Number(time.slice(3,5));const end=start+duration(count,override);const {open,close}=cosmoHours(date);if(start<open||end>close||(!weekend&&end>1320))return null;let cents=0;for(let m=start;m<end;m++)cents+=(weekend?7600:m<840?4000:m<1020?6400:8000)/60;return Math.round(cents);}
+export const cageball='Cageball Düsseldorf';
+export const cageballPitch=count=>count>10?'Large':'Small';
+// Published package totals in euros, indexed by minutes. Never interpolate.
+const cageballRates={
+ Small:[{60:80,90:115,120:150,180:220},{60:75,90:110,120:140,180:200}],
+ Large:[{60:90,90:130,120:170,180:240},{60:85,90:125,120:160,180:225}]
+};
+export function cageballPrice(count,minutes,weekend){
+ const price=cageballRates[cageballPitch(count)][Number(weekend)][minutes];
+ return price==null?null:price*100;
+}
+export function quote(venue,date,time,count,override=null) {if(venue==='Merkur Spiel-Arena')return 0;const weekend=[0,6].includes(new Date(date+'T12:00:00Z').getUTCDay())||holiday(date);
+ if(venue===cageball)return cageballPrice(count,duration(count,override),weekend);
+ if(venue!=='Cosmo')return null;
+ const start=Number(time.slice(0,2))*60+Number(time.slice(3,5));const end=start+duration(count,override);const {open,close}=cosmoHours(date);if(start<open||end>close||(!weekend&&end>1320))return null;let cents=0;for(let m=start;m<end;m++)cents+=(weekend?7600:m<840?4000:m<1020?6400:8000)/60;return Math.round(cents);}
 export function shares(total,count) {return count ? Array.from({length:count},(_,i)=>Math.floor(total/count)+(i<total%count?1:0)) : [];}
 export function voucherPercent(start,now=Date.now()) {const hours=(new Date(start).getTime()-now)/3600000;return hours>48?100:hours>=24?50:0;}
 // Convert a venue-local wall clock to an instant, independently of the visitor's timezone.

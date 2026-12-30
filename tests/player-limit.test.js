@@ -29,6 +29,8 @@ test('player limit migration accepts every integer from 10 to 20 through both RP
   await db.exec(migration);
   await db.exec(migration);
 
+  await db.exec(await load("migrations/20261218_cageball.sql"));
+  await db.query("select public.create_match_with_limit('Indoor', 'Cageball Düsseldorf', '2099-01-11', '18:00', 'Host', 12)");
   const getLimit = async id => (await db.query('select player_limit from public.matches where id = $1', [id])).rows[0].player_limit;
   const create = limit => db.query("select public.create_match_with_limit('Custom', 'Merkur Spiel-Arena', '2099-01-09', '18:00', 'Host', $1) as id", [limit]);
   const change = limit => db.query('select public.set_match_player_limit($1, $2)', [defaultId, limit]);

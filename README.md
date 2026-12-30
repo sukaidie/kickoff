@@ -216,3 +216,7 @@ The host/Admin editor saves the account holder with the same ownership and booki
 ## Waiting list and fixed match duration
 
 For a new waiting-list setup, apply `supabase/migrations/20261203_waiting_list.sql` in the Supabase SQL Editor. Apply `supabase/migrations/20261206_player_limit_range.sql` after that migration and **before deploying this frontend**. New matches default to 10 active players; hosts can select any whole number from 10 through 20. Existing rosters are not demoted and existing matches may be assigned a limit manually. Waiting players are promoted automatically in registration order before kick-off, on removal or capacity increase. They are excluded from fees, attendance and kickoff headcount. Default duration is 90 minutes; manual end times remain available. Historical 120-minute matches retain their duration. Do not rerun the initial schema.
+
+## Cageball Düsseldorf
+
+Apply `supabase/migrations/20261218_cageball.sql` before deploying the venue selector. The active roster determines the estimated pitch size and fee. Up to 10 players use small, 11 or more use large. The standard limit of 10 must be raised to admit an eleventh player. The venue recommends 8–10 or 10–12 players. Verify larger groups directly with the venue. Only [listed packages](https://www.cageball-duesseldorf.de/preise) have prices. Weekends and NRW public holidays use the discounted schedule. Changing attendance updates estimates only and never modifies a venue reservation.

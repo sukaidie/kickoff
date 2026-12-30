@@ -81,3 +81,18 @@ test('Berlin month boundary, recent form and current streak',()=>{
  assert.deepEqual(entry.recent,[true,false,true,true,true]);
  assert.equal(attendanceRanking(games,players,now,'year')[0].count,5);
 });
+
+test('Cageball package prices follow active players and NRW holidays',()=>{
+ for(const [index,minutes] of [60,90,120,180].entries()){
+  for(const [date,small,large] of [
+   ['2026-03-02',[80,115,150,220],[90,130,170,240]],
+   ['2026-05-01',[75,110,140,200],[85,125,160,225]],
+   ['2026-03-01',[75,110,140,200],[85,125,160,225]]
+  ]){
+   for(const count of [1,9,10,11,12,20])
+    assert.equal(quote('Cageball Düsseldorf',date,'18:00',count,minutes),(count>10?large:small)[index]*100);
+  }
+ }
+ assert.equal(quote('Cageball Düsseldorf','2026-03-02','18:00',10),11500);
+ assert.equal(quote('Cageball Düsseldorf','2026-03-02','18:00',10,75),null);
+});
